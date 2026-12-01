@@ -50,7 +50,7 @@
     "autoprefixer": "^10.4.20",
     "chalk": "^4.1.2",
     "commander": "^8.3.0",
-    "commitlint": "^17.8.1",
+    "commitlint": "^21.2.4",
     "eslint": "^8.57.1",
     "husky": "^8.0.3",
     "peggy": "^3.0.2",
