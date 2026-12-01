@@ -32,7 +32,7 @@ jobs:
       - name: Build for Distribution
         run: pnpm build
       - name: Create Release Pull Request or Publish
-        uses: changesets/action@v1
+        uses: changesets/action@v2
         with:
           publish: pnpm changeset publish
         env:
