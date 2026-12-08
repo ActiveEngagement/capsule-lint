@@ -16,7 +16,7 @@ const rule: Rule = {
                 }
 
                 reporter.error(
-                    `The [ body ] tag already exists on line ${body.line}.`,
+                    `Duplicate <body>. The first <body> is on line ${body.line}.`,
                     node.line,
                     node.col,
                     this,

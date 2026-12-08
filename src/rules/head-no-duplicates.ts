@@ -16,7 +16,7 @@ const rule: Rule = {
                 }
 
                 reporter.error(
-                    `The [ head ] tag is a duplicate of the tag on line ${head.line}.`,
+                    `Duplicate <head>. The first <head> is on line ${head.line}.`,
                     node.line,
                     node.col,
                     this,

@@ -16,8 +16,8 @@ const rule: Rule = {
                     const { line, col, raw } = child;
                     
                     const message = html
-                        ? `The [ ${child.tagName} ] tag must be a direct child descendent of the [ html ] tag on line ${html.line}.`
-                        : `The [ ${child.tagName} ] tag must be a direct child descendent of an [ html ] tag.`;
+                        ? `<${child.tagName}> must be directly inside <html> (line ${html.line}), not inside <${child.parent?.tagName ?? 'html'}>.`
+                        : `<${child.tagName}> must be inside an <html> tag.`;
 
                     reporter.error(message, line, col, this, raw);
                 });

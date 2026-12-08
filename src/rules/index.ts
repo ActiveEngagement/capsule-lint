@@ -1,6 +1,8 @@
 import bodyNoDuplicates from './body-no-duplicates';
+import conditionalComments from './conditional-comments';
 import freemarkerTags from './freemarker-tags';
 import headBodyDescendentsHtml from './head-body-descendents-html';
+import headNoDuplicateTags from './head-no-duplicate-tags';
 import headNoDuplicates from './head-no-duplicates';
 import headValidContentModel from './head-valid-children';
 import htmlNoDuplicates from './html-no-duplicates';
@@ -12,15 +14,19 @@ import invalidAttributeChar from './invalid-attribute-char';
 import nestedParagraphs from './nested-paragraphs';
 import noClosingVoidTags from './no-closing-void-tags';
 import noEntiesInAttributes from './no-entities-in-attributes';
+import singleDocument from './single-document';
 import specialCharEscape from './special-char-escape';
 import tagPair from './tag-pair';
 import validPathFormat from './valid-path-format';
 import validStyleAttrs from './valid-style-attrs';
+import validStyleBlocks from './valid-style-blocks';
 
 export default {
     'body-no-duplicates': bodyNoDuplicates,
+    'conditional-comments': conditionalComments,
     'freemarker-tags': freemarkerTags,
     'head-body-descendents-html': headBodyDescendentsHtml,
+    'head-no-duplicate-tags': headNoDuplicateTags,
     'head-no-duplicates': headNoDuplicates,
     'head-valid-children': headValidContentModel,
     'html-valid-children-order': htmlValidChildrenOrder,
@@ -32,8 +38,10 @@ export default {
     'nested-paragraphs': nestedParagraphs,
     'no-closing-void-tags': noClosingVoidTags,
     'no-entities-in-attributes': noEntiesInAttributes,
+    'single-document': singleDocument,
     'special-char-escape': specialCharEscape,
     'tag-pair': tagPair,
     'valid-path-format': validPathFormat,
     'valid-style-attrs': validStyleAttrs,
+    'valid-style-blocks': validStyleBlocks,
 };

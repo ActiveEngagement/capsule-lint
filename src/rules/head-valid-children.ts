@@ -17,11 +17,11 @@ const rule: Rule = {
             for(let node of root.find('head')) {
                 for(let child of node.children) {
                     if(tags.indexOf(child.tagName.toLowerCase()) > -1) {
-                        return;
+                        continue;
                     }
 
                     reporter.error(
-                        `The [ ${child.tagName} ] tag is not allowed inside the [ head ] tag on line ${node.line}.`,
+                        `<${child.tagName}> isn't allowed in <head> (line ${node.line}). Move it into <body>.`,
                         child.line,
                         child.col,
                         this,

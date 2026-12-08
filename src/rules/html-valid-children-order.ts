@@ -18,7 +18,7 @@ const rule: Rule = {
             if(bodyTags[0] && headTags[0] && bodyTags[0].isBefore(headTags[0])) {
                 const { line, col, raw } = bodyTags[0];
 
-                const message = `The [ ${bodyTags[0].tagName} ] tag must come after the [ head ] tag on line ${headTags[0].line}.`;
+                const message = `<body> must come after <head> (line ${headTags[0].line}).`;
 
                 reporter.error(message, line, col, this, raw);
             }
@@ -26,7 +26,7 @@ const rule: Rule = {
             if(bodyTags[0] && headTags[0] && headTags[0].isAfter(bodyTags[0])) {
                 const { line, col, raw } = headTags[0];
 
-                const message = `The [ ${headTags[0].tagName} ] tag must come before the [ body ] tag on line ${bodyTags[0].line}.`;
+                const message = `<head> must come before <body> (line ${bodyTags[0].line}).`;
 
                 reporter.error(message, line, col, this, raw);
             }

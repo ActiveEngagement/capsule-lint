@@ -13,7 +13,7 @@ const rule: Rule = {
                     if(!child.match('head', 'body')) {                        
                         const { line, col, raw } = child;
 
-                        const message = `The [ ${child.tagName} ] tag cannot be a direct descendent of the [ html ] tag on line ${html.line}.`;
+                        const message = `<${child.tagName}> can't be directly inside <html>. Move it into <head> or <body>.`;
 
                         reporter.error(message, line, col, this, raw);
                     }

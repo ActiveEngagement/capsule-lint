@@ -22,155 +22,207 @@ async function rule(rule) {
 
 describe('Rule: "attr-no-duplication"', () => {
     it('Throws errors for duplicate attributes.', () => {
-        rule('attr-no-duplication');
+        return rule('attr-no-duplication');
     });
 });
 
 describe('Rule: "attr-value-no-duplication"', () => {
     it('Throws errors for duplicate values within an attribute.', () => {
-        rule('attr-value-no-duplication');
+        return rule('attr-value-no-duplication');
     });
 });
 
 describe('Rule: "body-no-duplicates"', () => {
     it('Throws errors for duplicate <body> tags.', () => {
-        rule('body-no-duplicates');
+        return rule('body-no-duplicates');
     });
 });
 
 describe('Rule: "head-body-descendents-html"', () => {
     it('Throws errors when the <head> tag is not a direct descendent of <html>.', () => {
-        rule('head-body-descendents-html/head');
+        return rule('head-body-descendents-html/head');
     });
         
     it('Throws errors when the <body> tag is not a direct descendent of <html>', () => {
-        rule('head-body-descendents-html/body');
+        return rule('head-body-descendents-html/body');
     });
 });
 
 describe('Rule: "head-no-duplicates"', () => {
     it('Throws errors for duplicate <head> tags.', () => {
-        rule('head-no-duplicates');
+        return rule('head-no-duplicates');
     });
     
     it('Throws errors for duplicate <html> tags.', () => {
-        rule('html-no-duplicates');
+        return rule('html-no-duplicates');
     });
 });
 
 describe('Rule: "html-root-node"', () => {
     it('Throws errors an error when the <html> element is not the root node.', () => {
-        rule('html-root-node');
+        return rule('html-root-node');
     });
 });
 
 describe('Rule: "html-valid-children"', () => {
     it('Throws errors when the <html> element has invalid children elements.', () => {
-        rule('html-valid-children');
+        return rule('html-valid-children');
     });
 });
 
 describe('Rule: "html-valid-children-order"', () => {
     it('Throws errors for the <head> and <body> tag are in the incorrect order.', () => {
-        rule('html-valid-children-order');
+        return rule('html-valid-children-order');
     });
 });
 
 describe('Rule: "img-src-required"', () => {
     it('Throws errors when img tags don\'t have src attributes.', () => {
-        rule('img-src-required');
+        return rule('img-src-required');
     });
 });
 
 describe('Rule: "invalid-attribute-char"', () => {
     it('Throws errors when attribute has invalid characters.', () => {
-        rule('invalid-attribute-char');
+        return rule('invalid-attribute-char');
     });
 });
 
 describe('Rule: "nested-paragraphs"', () => {
     it('Throws errors when there are nested paragraphs tags.', () => {
-        rule('nested-paragraphs');
+        return rule('nested-paragraphs');
     });
 });
 
 describe('Rule: "valid-path-format"', () => {
     it('Throws errors for relative paths.', () => {
-        rule('valid-path-format');
+        return rule('valid-path-format');
     });
 });
 
 describe('Rule: "no-closing-void-tags"', () => {
     it('Throws errors when a void element is used as a closing tag.', () => {
-        rule('no-closing-void-tags');
+        return rule('no-closing-void-tags');
     });
 });
 
 describe('Rule: "no-entities-in-attributes"', () => {
     it('Throws errors when HTML entities are inside of tag attributes.', () => {
-        rule('no-entities-in-attributes');
+        return rule('no-entities-in-attributes');
     });
 });
 
 describe('Rule: "freemarker-if-tags"', () => {
     it('Throws errors for invalid Freemarker if tags.', () => {
-        rule('freemarker-tags/freemarker-if-tags');
+        return rule('freemarker-tags/freemarker-if-tags');
     });
 });
 
 describe('Rule: "freemarker-list-tags"', () => {
     it('Throws errors for invalid Freemarker list tags.', () => {
-        rule('freemarker-tags/freemarker-list-tags');
+        return rule('freemarker-tags/freemarker-list-tags');
     });
 });
 
 describe('Rule: "freemarker-unknown-directive"', () => {
     it('Reports a focused error for an unrecognized directive without cascading to unrelated tags.', () => {
-        rule('freemarker-tags/unknown-directive');
+        return rule('freemarker-tags/unknown-directive');
     });
 });
 
 describe('Rule: "tag-pair"', () => {
     it('Throws errors when missing closing tag.', () => {
-        rule('tag-pair/missing-closing-tag');
+        return rule('tag-pair/missing-closing-tag');
     });
 
     it('Throws errors when missing nested closing tag.', () => {
-        rule('tag-pair/missing-nested-closing-tag');
+        return rule('tag-pair/missing-nested-closing-tag');
     });
 
     it('Throws errors when missing closing tag.', () => {
-        rule('tag-pair/missing-opening-tag');
+        return rule('tag-pair/missing-opening-tag');
+    });
+});
+
+describe('Rule: "tag-pair" markers', () => {
+    it('Asks to self-close a custom marker instead of listing closing tags.', () => {
+        return rule('tag-pair/custom-marker');
     });
 });
 
 describe('Rule: "valid-style-attrs"', () => {
-    it('Throws errors with an invalid style attribute.', () => {
-        rule('valid-style-attrs');
+    it('Reports every invalid declaration in a style attribute, each at its own text.', () => {
+        return rule('valid-style-attrs');
     });
 
     it('Catches a missing semicolon that merges two declarations.', () => {
         return rule('valid-style-attrs/missing-semicolon');
     });
 
-    it('Validates CSS inside <style> blocks, not just style attributes.', () => {
-        return rule('valid-style-attrs/style-block');
-    });
-
     it('Flags an empty value in a style attribute.', () => {
         return rule('valid-style-attrs/empty-value-attr');
     });
 
-    it('Flags an empty value inside a <style> block.', () => {
-        return rule('valid-style-attrs/empty-value-block');
-    });
-
-    it('Passes valid CSS (including url() values) in attributes and <style> blocks.', () => {
-        // The shared helper matches against `toMatchObject([])`, which passes even
-        // for a non-empty result, so assert emptiness directly here to guard
-        // against false positives (notably `url(https://…)` values).
+    it('Passes valid CSS (including url() values) in attributes.', () => {
+        // The shared helper matches against `toMatchObject([])`, so assert
+        // emptiness directly here to guard against false positives (notably
+        // `url(https://…)` values).
         const html = readFileSync(resolve(__dirname, 'examples/valid-style-attrs/valid/document.html'), 'utf8');
 
         expect(lint(html, { 'valid-style-attrs': rules['valid-style-attrs'] })).toHaveLength(0);
+    });
+});
+
+describe('Rule: "valid-style-blocks"', () => {
+    it('Reports each bare selector, and says which rule it breaks.', () => {
+        return rule('valid-style-blocks/bare-selectors');
+    });
+
+    it('Reports at-rules without a block, past comments, and a statement missing its ";".', () => {
+        return rule('valid-style-blocks/at-rule-without-block');
+    });
+
+    it('Reports a rule that lost its "}" and keeps checking the rules after it.', () => {
+        return rule('valid-style-blocks/unclosed-blocks');
+    });
+
+    it('Reports stray braces, nested rules, selector-less and empty blocks, and a misspelled !important.', () => {
+        return rule('valid-style-blocks/stray-and-nested');
+    });
+
+    it('Checks the CSS inside Outlook conditional comments.', () => {
+        return rule('valid-style-blocks/conditional-comment');
+    });
+
+    it('Catches a missing semicolon inside a <style> block.', () => {
+        return rule('valid-style-blocks/missing-semicolon');
+    });
+
+    it('Flags an empty value inside a <style> block.', () => {
+        return rule('valid-style-blocks/empty-value');
+    });
+
+    it('Passes real-world email CSS: resets, hacks, @font-face, @import, FreeMarker and conditional comments.', () => {
+        const html = readFileSync(resolve(__dirname, 'examples/valid-style-blocks/valid/document.html'), 'utf8');
+
+        expect(lint(html)).toHaveLength(0);
+    });
+});
+
+describe('Rule: "single-document"', () => {
+    it('Reports where a second document starts.', () => {
+        return rule('single-document');
+    });
+});
+
+describe('Rule: "conditional-comments"', () => {
+    it('Reports a stray endif and conditional comments that never close.', () => {
+        return rule('conditional-comments');
+    });
+});
+
+describe('Rule: "head-no-duplicate-tags"', () => {
+    it('Reports a repeated <title>, charset and named <meta> in one <head>.', () => {
+        return rule('head-no-duplicate-tags');
     });
 });

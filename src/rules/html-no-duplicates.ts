@@ -12,7 +12,7 @@ const rule: Rule = {
                 .forEach(child => {
                     const { line, col, raw } = child;
 
-                    const message = `The [ ${child.tagName} ] tag already exists on line ${htmls[0].line}.`;
+                    const message = `Duplicate <html>. The first <html> is on line ${htmls[0].line}.`;
 
                     reporter.error(message, line, col, this, raw);
                 });

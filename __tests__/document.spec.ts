@@ -1,0 +1,90 @@
+import { readFileSync } from 'fs';
+import { resolve } from 'path';
+import { CapsuleHint, Change, lint } from '../src/index';
+
+const brokenEmail = readFileSync(resolve(__dirname, 'examples/broken-email/document.html'), 'utf8');
+
+/** Applies every hint's fix that doesn't overlap one already taken, back to front. */
+function applyFixes(html: string, hints: CapsuleHint[]): string {
+    const changes: Change[] = [];
+
+    for(const change of hints.flatMap(hint => hint.fix?.changes ?? [])) {
+        if(!changes.some(taken => change.from < taken.to && taken.from < change.to)) {
+            changes.push(change);
+        }
+    }
+
+    return changes
+        .sort((a, b) => b.from - a.from)
+        .reduce((text, change) => text.slice(0, change.from) + change.insert + text.slice(change.to), html);
+}
+
+describe('lint() on a badly broken email', () => {
+    const hints = lint(brokenEmail);
+
+    it('Reports the second document once, without the duplicate html/head/body cascade.', () => {
+        const ids = hints.map(hint => hint.rule.id);
+
+        expect(ids.filter(id => id === 'single-document')).toHaveLength(1);
+        expect(ids).not.toContain('html-no-duplicates');
+        expect(ids).not.toContain('head-no-duplicates');
+        expect(ids).not.toContain('body-no-duplicates');
+        expect(ids).not.toContain('head-body-descendents-html');
+        expect(ids).not.toContain('html-valid-children');
+        expect(hints.some(hint => hint.rule.id === 'tag-pair' && hint.raw.startsWith('<html'))).toBe(false);
+    });
+
+    it('Reports every bare selector in the <style> blocks, not one "Unknown word".', () => {
+        const css = hints.filter(hint => hint.rule.id === 'valid-style-blocks');
+
+        expect(css).toHaveLength(26);
+        expect(css.every(hint => hint.message.includes('has no { } block'))).toBe(true);
+        expect(css.find(hint => hint.raw === 'ReadMsgBody')?.message).toContain('"html" rule on line 104');
+        expect(css.some(hint => hint.raw === 'body,table,td,p,a,span' && hint.line === 138)).toBe(true);
+    });
+
+    it('Underlines only the offending text.', () => {
+        for(const hint of hints) {
+            const lines = brokenEmail.split('\n');
+            const offset = lines.slice(0, hint.line - 1).reduce((sum, line) => sum + line.length + 1, 0) + hint.col - 1;
+
+            expect(brokenEmail.slice(offset, offset + hint.raw.length)).toBe(hint.raw);
+        }
+    });
+
+    it('Lists hints top to bottom.', () => {
+        const positions = hints.map(hint => hint.line * 10000 + hint.col);
+
+        expect(positions).toEqual([ ...positions ].sort((a, b) => a - b));
+    });
+
+    it('Has a fix for everything but the second document, and the fixes leave far fewer problems.', () => {
+        expect(hints.filter(hint => !hint.fix).map(hint => hint.rule.id)).toEqual([ 'single-document' ]);
+
+        const fixed = lint(applyFixes(brokenEmail, hints));
+
+        expect(fixed.filter(hint => hint.rule.id === 'valid-style-blocks' && hint.type === 'error')).toHaveLength(0);
+        expect(fixed.filter(hint => hint.rule.id === 'conditional-comments')).toHaveLength(0);
+        expect(fixed.filter(hint => hint.rule.id === 'head-no-duplicate-tags')).toHaveLength(0);
+    });
+});
+
+describe('Fixes', () => {
+    const cases: [string, string, string][] = [
+        [ 'removes a bare selector', '<style>\np\n.a{color:red}\n</style>', '<style>\n.a{color:red}\n</style>' ],
+        [ 'adds a missing semicolon', '<p style="color:red background:blue"></p>', '<p style="color:red; background:blue"></p>' ],
+        [ 'adds a missing "}"', '<style>\n.a{color:red;\n.b{color:blue}\n</style>', '<style>\n.a{color:red;}\n.b{color:blue}\n</style>' ],
+        [ 'self-closes a custom marker', '<div><custom type="x"></div>', '<div><custom type="x"/></div>' ],
+        [ 'removes a stray end tag', '<div></div>\n</span>\n', '<div></div>\n' ],
+        [ 'removes a stray endif', '<head><!--<![endif]--><title>x</title></head>', '<head><title>x</title></head>' ],
+    ];
+
+    for(const [ name, html, expected ] of cases) {
+        it(name, () => {
+            const hints = lint(html).filter(hint => hint.fix);
+
+            expect(hints.length).toBeGreaterThan(0);
+            expect(applyFixes(html, hints.slice(0, 1))).toBe(expected);
+        });
+    }
+});
