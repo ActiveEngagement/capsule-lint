@@ -448,3 +448,24 @@ describe('Empty <style> tags', () => {
         });
     }
 });
+
+describe('Empty conditional comments', () => {
+    const page = (head: string) => `<!DOCTYPE html>\n<html>\n<head>\n<title>x</title>\n${head}</head>\n<body>\n<p>x</p>\n</body>\n</html>\n`;
+
+    it.each([
+        [ 'a revealed pair with nothing between', '<!--[if !mso]><!--><!--<![endif]-->' ],
+        [ 'a revealed pair with only whitespace between', '<!--[if !mso]><!-->\n  <!--<![endif]-->' ],
+        [ 'a hidden comment with nothing in it', '<!--[if mso]>\n<![endif]-->' ],
+    ])('removes %s', (_, comment) => {
+        const html = page(`${comment}\n`);
+        const hints = lint(html);
+
+        expect(hints).toHaveLength(1);
+        expect(hints[0]).toMatchObject({ raw: comment, type: 'warning', rule: { id: 'conditional-comments' }, fix: { title: 'Remove Empty Comment' } });
+        expect(applyFix(html, hints[0])).toBe(page(''));
+    });
+
+    it('leaves conditional comments with content alone', () => {
+        expect(lint(page('<!--[if !mso]><!--><meta http-equiv="X-UA-Compatible" content="IE=edge"><!--<![endif]-->\n<!--[if mso]><xml></xml><![endif]-->\n'))).toEqual([]);
+    });
+});

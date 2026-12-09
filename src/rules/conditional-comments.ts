@@ -16,13 +16,25 @@ const rule: Rule = {
         const html = () => (reporter as unknown as { html: string }).html;
         const open: { pos: number, raw: string }[] = [];
 
+        // A conditional comment with nothing in it does nothing.
+        const empty = (from: number, to: number) => report(reporter, this, {
+            type: 'warning',
+            message: 'Empty conditional comment. It holds nothing, so Remove Empty Comment removes it.',
+            from,
+            to,
+            fix: { title: 'Remove Empty Comment', changes: [ { ...removal(html(), from, to), insert: '' } ] }
+        });
+
         parser.addListener('comment', event => {
             const raw: string = event.raw;
             const opener = /^<!--\s*\[if\b[^\]]*\]>/i.exec(raw);
             const endif = /<!\[endif\]\s*-->$/i.test(raw);
 
             if(opener) {
-                if(/^<!--\s*\[if\b[^\]]*\]>\s*<!-->$/i.test(raw)) {
+                if(endif && !raw.slice(opener[0].length).replace(/<!\[endif\]\s*-->$/i, '').trim()) {
+                    empty(event.pos, event.pos + raw.length);
+                }
+                else if(/^<!--\s*\[if\b[^\]]*\]>\s*<!-->$/i.test(raw)) {
                     open.push({ pos: event.pos, raw });
                 }
                 else if(!endif) {
@@ -37,7 +49,13 @@ const rule: Rule = {
             }
 
             if(/^<!--\s*<!\[endif\]\s*-->$/i.test(raw)) {
-                if(open.pop()) {
+                const start = open.pop();
+
+                if(start) {
+                    if(!html().slice(start.pos + start.raw.length, event.pos).trim()) {
+                        empty(start.pos, event.pos + raw.length);
+                    }
+
                     return;
                 }
 
