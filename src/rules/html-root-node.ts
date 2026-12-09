@@ -13,7 +13,7 @@ const rule: Rule = {
                     .forEach(child => {
                         const { line, col, raw } = child;
 
-                        const message = `The [ ${child.tagName} ] cannot come ${child.isBefore(html) ? 'before' : 'after'} the [ html ] tag on line ${html.line}.`;
+                        const message = `<${child.tagName}> is outside <html> (line ${html.line}). Move it inside <body>.`;
 
                         reporter.error(message, line, col, this, raw);
                     });

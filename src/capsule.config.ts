@@ -3,8 +3,11 @@ export default {
 	"attr-no-duplication": true,
 	"attr-value-no-duplication": true,
 	"body-no-duplicates": true,
+	"conditional-comments": true,
+	"doctype-no-duplicates": true,
 	"freemarker-tags": true,
 	"head-body-descendents-html": true,
+	"head-no-duplicate-tags": true,
 	"head-no-duplicates": true,
 	"head-valid-children": true,
 	"html-no-duplicates": true,
@@ -14,8 +17,11 @@ export default {
 	"img-src-required": true,
 	"invalid-attribute-char": true,
 	"nested-paragraphs": true,
+	"no-br-runs": true,
 	"no-closing-void-tags": true,
+	"no-empty-style": true,
 	"no-enties-in-attributes": ['style', 'class', 'id'],
+	"single-document": true,
 	"spec-char-escape": true,
 	"src-not-empty": true,
 	"tag-pair": true,
@@ -43,5 +49,6 @@ export default {
 			"absolute"
 		]
 	}],
-	'valid-style-attrs': true
+	'valid-style-attrs': true,
+	'valid-style-blocks': true
 }

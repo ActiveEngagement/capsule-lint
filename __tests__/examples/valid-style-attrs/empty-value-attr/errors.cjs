@@ -1,15 +1,25 @@
 module.exports = [
     {
-        "col": 6,
+        "type": "error",
+        "message": "\"background-color\" has no value.",
+        "raw": "background-color:;",
         "evidence": "<div style=\"color:red;background-color:;\"></div>",
         "line": 1,
-        "message": "Property \"background-color\" has an empty value.",
-        "raw": "style=\"color:red;background-color:;\"",
+        "col": 23,
         "rule": {
-            "description": "Style attributes and <style> blocks must contain valid CSS.",
             "id": "valid-style-attrs",
-            "link": "https://thecapsule.email/docs/codes/valid-style-attrs",
+            "description": "Style attributes must contain valid CSS declarations.",
+            "link": "https://thecapsule.email/docs/codes/valid-style-attrs"
         },
-        "type": "error"
+        "fix": {
+            "title": "Remove Declaration",
+            "changes": [
+                {
+                    "from": 22,
+                    "to": 40,
+                    "insert": ""
+                }
+            ]
+        }
     }
 ]

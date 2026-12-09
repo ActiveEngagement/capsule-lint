@@ -1,80 +1,111 @@
 import { Block } from 'htmlhint/htmlparser';
 import { Rule } from 'htmlhint/types';
+import { isCustomMarker, VOID_ELEMENTS } from '../lib/elements';
+import { onLine, removal, report } from '../lib/report';
 
-const rule: Rule =  {
+type Open = Block & { tagName: string };
+
+const rule: Rule = {
     id: 'tag-pair',
-    description: 'Tag must be paired.',
+    description: 'Every start tag needs a matching end tag.',
     init(parser, reporter) {
-        const stack: Block[] = [];
-        const mapEmptyTags = parser.makeMap(
-            'area,base,basefont,br,col,frame,hr,img,input,isindex,link,meta,param,embed,track,command,source,keygen,wbr'
-        );
+        const html = () => (reporter as unknown as { html: string }).html;
+        const stack: Open[] = [];
 
-        parser.addListener('tagstart', (event) => {
+        /** The offset just after the content before `pos` (back over whitespace). */
+        const contentEnd = (pos: number) => {
+            const text = html();
+
+            while(pos > 0 && /\s/.test(text[pos - 1])) {
+                pos--;
+            }
+
+            return pos;
+        };
+
+        // `<custom …>` markers: self-closing is the fix, wherever they are.
+        const selfClose = (open: Open) => {
+            const end = open.pos + open.raw.length - 1;
+
+            report(reporter, this, {
+                message: `<${open.tagName}> is never closed. Self-close it: <${open.tagName} … />.`,
+                from: open.pos,
+                to: open.pos + open.raw.length,
+                fix: { title: 'Self-Close Tag', changes: [ { from: end, to: end, insert: '/' } ] }
+            });
+        };
+
+        /** Reports tags left open, innermost last, that `closer` (an end tag, or the end of the file) closes. */
+        const unclosed = (tags: Open[], closer?: Block) => {
+            tags.filter(tag => isCustomMarker(tag.tagName)).forEach(selfClose);
+
+            const elements = tags.filter(tag => !isCustomMarker(tag.tagName));
+
+            if(!elements.length) {
+                return;
+            }
+
+            const inner = elements[elements.length - 1];
+            const closers = elements.map(tag => `</${tag.tagName}>`).reverse().join('');
+            const where = closer ? `before ${closer.raw} on ${onLine(html(), closer.pos)}` : 'at the end';
+            const others = elements.length - 1;
+            const at = contentEnd(closer ? closer.pos : html().length);
+
+            report(reporter, this, {
+                message: others
+                    ? `<${inner.tagName}> and ${others} tag${others > 1 ? 's' : ''} around it ${others > 1 ? 'are' : 'is'} never closed. ${elements.length <= 4 ? `Add ${closers} ${where}.` : `Close them ${where}.`}`
+                    : `<${inner.tagName}> is never closed. Add ${closers} ${where}.`,
+                from: inner.pos,
+                to: inner.pos + inner.raw.length,
+                fix: { title: 'Close Tag', changes: [ { from: at, to: at, insert: closers } ] }
+            });
+        };
+
+        parser.addListener('tagstart', event => {
             const tagName = event.tagName.toLowerCase();
-            
-            if (mapEmptyTags[tagName] === undefined && !event.close) {
-                stack.push({ tagName, ...event });
+
+            if(!VOID_ELEMENTS.has(tagName) && !event.close) {
+                stack.push({ ...event, tagName });
             }
         });
 
-        parser.addListener('tagend', (event) => {
+        parser.addListener('tagend', event => {
             const tagName = event.tagName.toLowerCase();
-            
+
             if(tagName.startsWith('#')) {
                 return;
             }
 
             let pos;
 
-            for (pos = stack.length - 1; pos >= 0; pos--) {
-                if (stack[pos].tagName === tagName) {
+            for(pos = stack.length - 1; pos >= 0; pos--) {
+                if(stack[pos].tagName === tagName) {
                     break;
                 }
             }
 
-            if (pos >= 0) {
-                const arrTags = [];
-
-                for (let i = stack.length - 1; i > pos; i--) {
-                    arrTags.push(`</${stack[i].tagName}>`);
-                }
-
-                if (arrTags.length > 0) {
-                    const lastEvent = stack[stack.length - 1];
-                    
-                    reporter.error(
-                        `Tag must be paired, missing: [ ${arrTags.join('')} ], start tag match failed [ ${lastEvent.raw} ] on line ${lastEvent.line}.`,
-                        lastEvent.line,
-                        lastEvent.col,
-                        this,
-                        lastEvent.raw
-                    );
-                }
-
+            if(pos >= 0) {
+                unclosed(stack.slice(pos + 1), event);
                 stack.length = pos;
+
+                return;
             }
-            else {
-                reporter.error(
-                    `Tag must be paired, no start tag: [ ${event.raw} ]`,
-                    event.line,
-                    event.col,
-                    this,
-                    event.raw
-                );
+
+            if(VOID_ELEMENTS.has(tagName)) {
+                // no-closing-void-tags reports these.
+                return;
             }
+
+            report(reporter, this, {
+                message: `${event.raw} has no matching <${tagName}>.`,
+                from: event.pos,
+                to: event.pos + event.raw.length,
+                fix: { title: 'Remove Tag', changes: [ { ...removal(html(), event.pos, event.pos + event.raw.length), insert: '' } ] }
+            });
         });
 
-        parser.addListener('end', (event) => {
-            for (let i = stack.length - 1; i >= 0; i--) {
-                reporter.error(
-                    `Tag must be paired, missing: [ </${stack[i].tagName}> ], start tag match failed [ ${stack[i].raw} ] on line ${stack[i].line}.`,
-                    stack[i].line, 
-                    stack[i].col,
-                    this,
-                    stack[i].raw
-                );
-            }
+        parser.addListener('end', () => {
+            unclosed(stack.splice(0));
         });
     },
 };
