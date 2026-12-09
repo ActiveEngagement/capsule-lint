@@ -1,10 +1,10 @@
 module.exports = [
     {
         "type": "error",
-        "message": "Another HTML document starts here; the first starts on line 1. Merge them into one document.",
-        "raw": "<!DOCTYPE html>",
-        "evidence": "<!DOCTYPE html>",
-        "line": 3,
+        "message": "A second document starts at this <html> (the first <html> is on line 2). Merge the two into one document.",
+        "raw": "<html>",
+        "evidence": "<html>",
+        "line": 4,
         "col": 1,
         "rule": {
             "id": "single-document",

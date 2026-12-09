@@ -5,7 +5,8 @@
 Clearer, more accurate lint for badly broken emails, with safe fixes on the hints.
 
 - New `valid-style-blocks` rule checks `<style>` blocks (and the CSS inside `<!--[if mso]>` comments) with a recovering checker that reports every problem, each underlined at its own text: selectors with no `{ }` block (and which rule they silently merge into), at-rules without a block, blocks that never close or lost their `}`, stray `}`, nested rules, missing `;` or `:`, empty values, misspelled `!important`, unclosed strings and comments. PostCSS stays as a safety net. A block with several problems is reported once, at the first, with one fix (Remove Broken CSS) that repairs the whole block, including what the repairs leave behind, so fixing never uncovers more CSS errors; set the rule to `"each"` to list every problem.  `valid-style-attrs` now covers only `style` attributes, with the same messages and grouping, and finds every bad declaration instead of the first.
-- New `single-document` rule reports where a second HTML document starts, and `lint()` drops the duplicate `<html>`/`<head>`/`<body>` errors that only repeat it.
+- New `single-document` rule reports a second document at its `<html>` tag, and `lint()` drops the duplicate `<html>`/`<head>`/`<body>` errors that only repeat it.
+- New `doctype-no-duplicates` rule: a second `<!DOCTYPE>`, with a fix that removes it.
 - New `conditional-comments` rule: a stray `<!--<![endif]-->`, or a conditional comment that never closes.
 - New `head-no-duplicate-tags` rule: a repeated `<title>`, `<base>`, charset or same-named `<meta>` in one `<head>`.
 - `tag-pair` messages are short ("`<td>` and 14 tags around it are never closed. Close them before `</html>` on line 249."), and an unclosed custom marker like `<custom type="tracking">` is reported as needing to self-close.

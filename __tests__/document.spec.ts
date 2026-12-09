@@ -26,6 +26,8 @@ describe('lint() on a badly broken email', () => {
         const ids = hints.map(hint => hint.rule.id);
 
         expect(ids.filter(id => id === 'single-document')).toHaveLength(1);
+        expect(hints.find(hint => hint.rule.id === 'single-document')).toMatchObject({ line: 94, raw: '<html>' });
+        expect(hints.find(hint => hint.rule.id === 'doctype-no-duplicates')).toMatchObject({ line: 93, fix: { title: 'Remove Duplicate' } });
         expect(ids).not.toContain('html-no-duplicates');
         expect(ids).not.toContain('head-no-duplicates');
         expect(ids).not.toContain('body-no-duplicates');
@@ -74,6 +76,14 @@ describe('lint() on a badly broken email', () => {
         expect(fixed.filter(hint => hint.rule.id === 'valid-style-blocks' && hint.type === 'error')).toHaveLength(0);
         expect(fixed.filter(hint => hint.rule.id === 'conditional-comments')).toHaveLength(0);
         expect(fixed.filter(hint => hint.rule.id === 'head-no-duplicate-tags')).toHaveLength(0);
+    });
+});
+
+describe('lint() on a file with two doctypes but one <html>', () => {
+    it('Reports just the extra doctype, not a second document.', () => {
+        const html = readFileSync(resolve(__dirname, 'examples/doctype-no-duplicates/document.html'), 'utf8');
+
+        expect(lint(html).map(hint => hint.rule.id)).toEqual([ 'doctype-no-duplicates' ]);
     });
 });
 

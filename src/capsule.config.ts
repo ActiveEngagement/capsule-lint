@@ -4,6 +4,7 @@ export default {
 	"attr-value-no-duplication": true,
 	"body-no-duplicates": true,
 	"conditional-comments": true,
+	"doctype-no-duplicates": true,
 	"freemarker-tags": true,
 	"head-body-descendents-html": true,
 	"head-no-duplicate-tags": true,

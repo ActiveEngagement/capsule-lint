@@ -280,8 +280,14 @@ describe('Grouping CSS problems', () => {
 });
 
 describe('Rule: "single-document"', () => {
-    it('Reports where a second document starts.', () => {
+    it('Reports the second document at its <html> tag only.', () => {
         return rule('single-document');
+    });
+});
+
+describe('Rule: "doctype-no-duplicates"', () => {
+    it('Reports a second doctype, underlined whole, with a fix that removes it.', () => {
+        return rule('doctype-no-duplicates');
     });
 });
 

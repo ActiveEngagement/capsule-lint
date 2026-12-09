@@ -1,5 +1,6 @@
 import bodyNoDuplicates from './body-no-duplicates';
 import conditionalComments from './conditional-comments';
+import doctypeNoDuplicates from './doctype-no-duplicates';
 import freemarkerTags from './freemarker-tags';
 import headBodyDescendentsHtml from './head-body-descendents-html';
 import headNoDuplicateTags from './head-no-duplicate-tags';
@@ -24,6 +25,7 @@ import validStyleBlocks from './valid-style-blocks';
 export default {
     'body-no-duplicates': bodyNoDuplicates,
     'conditional-comments': conditionalComments,
+    'doctype-no-duplicates': doctypeNoDuplicates,
     'freemarker-tags': freemarkerTags,
     'head-body-descendents-html': headBodyDescendentsHtml,
     'head-no-duplicate-tags': headNoDuplicateTags,
