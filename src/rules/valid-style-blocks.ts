@@ -1,24 +1,39 @@
 import { Rule } from 'htmlhint/types';
 import { checkStylesheet } from '../lib/css';
-import { report } from '../lib/report';
+import { group } from '../lib/cssRepair';
+import { position, report } from '../lib/report';
 
 const STYLE_IN_COMMENT = /(<style\b[^>]*>)([\s\S]*?)<\/style\s*>/gi;
+
+/**
+ * `true` (the default): each <style> block with problems is one problem, with
+ * one fix that repairs the whole block, so fixing never uncovers more.
+ * `"each"`: every problem on its own, each with its own fix.
+ */
+export type ValidStyleBlocksOptions = boolean | 'each';
 
 const rule: Rule = {
     id: 'valid-style-blocks',
     description: '<style> blocks must contain valid CSS: every selector needs a { } block, and every block must close.',
-    init(parser, reporter) {
+    init(parser, reporter, options: ValidStyleBlocksOptions) {
         const html = () => (reporter as unknown as { html: string }).html;
+
+        const check = (css: string, base: number) => {
+            const issues = checkStylesheet(css, base, html());
+            const list = options === 'each'
+                ? issues
+                : group(issues, css, base, checkStylesheet, '<style> block', offset => position(html(), offset).line);
+
+            for(const issue of list) {
+                report(reporter, this, issue);
+            }
+        };
 
         // `<style>` content arrives as `cdata` (so does `<script>`'s); its
         // `pos` is where the content starts.
         parser.addListener('cdata', event => {
-            if(event.tagName?.toLowerCase() !== 'style') {
-                return;
-            }
-
-            for(const issue of checkStylesheet(event.raw, event.pos, html())) {
-                report(reporter, this, issue);
+            if(event.tagName?.toLowerCase() === 'style') {
+                check(event.raw, event.pos);
             }
         });
 
@@ -30,11 +45,7 @@ const rule: Rule = {
             }
 
             for(const match of event.raw.matchAll(STYLE_IN_COMMENT)) {
-                const base = event.pos + match.index! + match[1].length;
-
-                for(const issue of checkStylesheet(match[2], base, html())) {
-                    report(reporter, this, issue);
-                }
+                check(match[2], event.pos + match.index! + match[1].length);
             }
         });
     }

@@ -13,13 +13,17 @@ async function errors(rule) {
     return mod.default;
 }
 
-async function rule(rule) {
+async function rule(rule, options?) {
     const key = rule.split('/')[0];
 
     return expect(lint(doc(rule), {
-        [key]: rules[key]
+        [key]: options ?? rules[key]
     })).toMatchObject(await errors(rule));
 }
+
+// The CSS rules' fixtures check every problem on its own ("each"); the
+// default groups a block's problems into one (see the grouping tests).
+const each = (name: string) => rule(name, 'each');
 
 describe('Rule: "attr-no-duplication"', () => {
     it('Throws errors for duplicate attributes.', () => {
@@ -153,19 +157,19 @@ describe('Rule: "tag-pair" markers', () => {
 
 describe('Rule: "valid-style-attrs"', () => {
     it('Reports every invalid declaration in a style attribute, each at its own text.', () => {
-        return rule('valid-style-attrs');
+        return each('valid-style-attrs');
     });
 
     it('Catches a missing semicolon that merges two declarations.', () => {
-        return rule('valid-style-attrs/missing-semicolon');
+        return each('valid-style-attrs/missing-semicolon');
     });
 
     it('Flags an empty value in a style attribute.', () => {
-        return rule('valid-style-attrs/empty-value-attr');
+        return each('valid-style-attrs/empty-value-attr');
     });
 
     it('Reports braces in a style attribute.', () => {
-        return rule('valid-style-attrs/stray-brace');
+        return each('valid-style-attrs/stray-brace');
     });
 
     it('Passes valid CSS (including url() values) in attributes.', () => {
@@ -180,35 +184,35 @@ describe('Rule: "valid-style-attrs"', () => {
 
 describe('Rule: "valid-style-blocks"', () => {
     it('Reports each bare selector, and says which rule it breaks.', () => {
-        return rule('valid-style-blocks/bare-selectors');
+        return each('valid-style-blocks/bare-selectors');
     });
 
     it('Reports at-rules without a block, past comments, and a statement missing its ";".', () => {
-        return rule('valid-style-blocks/at-rule-without-block');
+        return each('valid-style-blocks/at-rule-without-block');
     });
 
     it('Reports a rule that lost its "}" and keeps checking the rules after it.', () => {
-        return rule('valid-style-blocks/unclosed-blocks');
+        return each('valid-style-blocks/unclosed-blocks');
     });
 
     it('Reports stray braces, nested rules, selector-less and empty blocks, and a misspelled !important.', () => {
-        return rule('valid-style-blocks/stray-and-nested');
+        return each('valid-style-blocks/stray-and-nested');
     });
 
     it('Checks the CSS inside Outlook conditional comments.', () => {
-        return rule('valid-style-blocks/conditional-comment');
+        return each('valid-style-blocks/conditional-comment');
     });
 
     it('Catches a missing semicolon inside a <style> block.', () => {
-        return rule('valid-style-blocks/missing-semicolon');
+        return each('valid-style-blocks/missing-semicolon');
     });
 
     it('Flags an empty value inside a <style> block.', () => {
-        return rule('valid-style-blocks/empty-value');
+        return each('valid-style-blocks/empty-value');
     });
 
     it('Reports an empty @media, an @media ended by ";", and an unclosed string or comment once each.', () => {
-        return rule('valid-style-blocks/edge-cases');
+        return each('valid-style-blocks/edge-cases');
     });
 
     it('Falls back to PostCSS for anything the checker passes but PostCSS rejects.', () => {
@@ -220,6 +224,58 @@ describe('Rule: "valid-style-blocks"', () => {
         const html = readFileSync(resolve(__dirname, 'examples/valid-style-blocks/valid/document.html'), 'utf8');
 
         expect(lint(html)).toHaveLength(0);
+    });
+});
+
+describe('Grouping CSS problems', () => {
+    it('Reports a <style> block\'s problems as one, with one fix that cleans the whole block.', async () => {
+        const html = doc('valid-style-blocks/bare-selectors');
+        const hints = lint(html, { 'valid-style-blocks': true });
+
+        expect(hints).toHaveLength(1);
+        expect(hints[0]).toMatchObject({
+            line: 2,
+            col: 5,
+            raw: 'p',
+            message: '4 selectors in this <style> block (lines 2–7) have no { } block, so they do nothing or break the rule after them.',
+            fix: { title: 'Remove Broken CSS' }
+        });
+
+        const change = hints[0].fix!.changes[0];
+        const fixed = html.slice(0, change.from) + change.insert + html.slice(change.to);
+
+        // Nothing left to fix, not even the @media the removals emptied.
+        expect(lint(fixed, { 'valid-style-blocks': 'each' })).toEqual([]);
+        expect(fixed).toBe('<style>\n    .wrapper{width:100%;}\n</style>\n');
+    });
+
+    it('Names the first problem when they differ, and fixes them all.', () => {
+        const html = doc('valid-style-blocks/stray-and-nested');
+        const hints = lint(html, { 'valid-style-blocks': true });
+
+        expect(hints).toHaveLength(1);
+        expect(hints[0].message).toBe('5 CSS problems in this <style> block (lines 2–6). The first: Extra "}" with no matching "{".');
+        expect(hints[0].fix!.title).toBe('Fix CSS');
+
+        const change = hints[0].fix!.changes[0];
+
+        expect(lint(html.slice(0, change.from) + change.insert + html.slice(change.to), { 'valid-style-blocks': 'each' })).toEqual([]);
+    });
+
+    it('Keeps a single problem as it is.', () => {
+        return rule('valid-style-blocks/conditional-comment', true);
+    });
+
+    it('Groups a style attribute\'s problems the same way.', () => {
+        const html = doc('valid-style-attrs');
+        const hints = lint(html, { 'valid-style-attrs': true });
+
+        expect(hints).toHaveLength(1);
+        expect(hints[0].message).toBe('4 CSS problems in this style attribute (line 1). The first: "eb-garamond, serif" is missing the ":" between property and value.');
+
+        const change = hints[0].fix!.changes[0];
+
+        expect(html.slice(0, change.from) + change.insert + html.slice(change.to)).toBe('<div style=""></div>');
     });
 });
 

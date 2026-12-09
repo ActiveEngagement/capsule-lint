@@ -34,13 +34,19 @@ describe('lint() on a badly broken email', () => {
         expect(hints.some(hint => hint.rule.id === 'tag-pair' && hint.raw.startsWith('<html'))).toBe(false);
     });
 
-    it('Reports every bare selector in the <style> blocks, not one "Unknown word".', () => {
+    it('Reports each broken <style> block once, not one "Unknown word".', () => {
         const css = hints.filter(hint => hint.rule.id === 'valid-style-blocks');
 
-        expect(css).toHaveLength(26);
-        expect(css.every(hint => hint.message.includes('has no { } block'))).toBe(true);
-        expect(css.find(hint => hint.raw === 'ReadMsgBody')?.message).toContain('"html" rule on line 104');
-        expect(css.some(hint => hint.raw === 'body,table,td,p,a,span' && hint.line === 138)).toBe(true);
+        expect(css.map(hint => [ hint.line, hint.raw ])).toEqual([ [ 101, 'ReadMsgBody' ], [ 138, 'body,table,td,p,a,span' ] ]);
+        expect(css[0].message).toBe('25 selectors in this <style> block (lines 101–133) have no { } block, so they do nothing or break the rule after them.');
+        expect(css[1].message).toBe('"body,table,td,p,a,span" has no { } block.');
+    });
+
+    it('Reports every bare selector when asked for each problem.', () => {
+        const each = lint(brokenEmail, { 'valid-style-blocks': 'each' });
+
+        expect(each).toHaveLength(26);
+        expect(each.find(hint => hint.raw === 'ReadMsgBody')?.message).toContain('"html" rule on line 104');
     });
 
     it('Underlines only the offending text.', () => {

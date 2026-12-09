@@ -22,8 +22,8 @@ const FREEMARKER_RULE_IDS = ['freemarker-tags'];
 type CapsuleRuleset = Ruleset & {
     'html-valid-children'?: HeadValidChildrenOptions,
     'valid-path-format'?: ValidPathFormatOptions
-    'valid-style-attrs'?: boolean,
-    'valid-style-blocks'?: boolean
+    'valid-style-attrs'?: boolean | 'each',
+    'valid-style-blocks'?: boolean | 'each'
 }
 
 type LintOptions = {
