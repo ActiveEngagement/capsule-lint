@@ -53,8 +53,12 @@ const DOCUMENT_CASCADE = new Set([
 
 const isDocumentTag = (hint: Hint) => /^<(html|head|body)\b/i.test(hint.raw);
 
-/** A hint, and the fix for it when there is a safe one. */
-export type CapsuleHint = Hint & { fix?: Fix };
+/**
+ * A hint, and the fix for it when there is a safe one. `ranges` (absolute
+ * offsets) are set when the fix removes several separate stretches: each is
+ * underlined, and together they are exactly what the fix removes.
+ */
+export type CapsuleHint = Hint & { fix?: Fix, ranges?: { from: number, to: number }[] };
 
 export function lint(html: string, ruleset?: CapsuleRuleset, options?: LintOptions): CapsuleHint[] {
     const activeRuleset = ruleset ?? defaultConfig;

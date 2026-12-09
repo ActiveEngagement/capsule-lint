@@ -39,10 +39,19 @@ describe('lint() on a badly broken email', () => {
     it('Reports each broken <style> block once, not one "Unknown word".', () => {
         const css = hints.filter(hint => hint.rule.id === 'valid-style-blocks');
 
-        // Underlined from the first broken selector through the last.
-        expect(css.map(hint => [ hint.line, hint.raw.split('\n')[0], hint.raw.split('\n').at(-1)!.trim() ]))
-            .toEqual([ [ 101, 'ReadMsgBody', '.btn-fix a' ], [ 138, 'body,table,td,p,a,span', 'body,table,td,p,a,span' ] ]);
-        expect(css[0].message).toBe('25 selectors in this <style> block (lines 101–133) have no { } block, so they do nothing or break the rule after them.');
+        // Underlined where the fix removes: the bare selectors and the
+        // emptied @media (braces and heading comment too), never the valid
+        // rules between them.
+        expect(css.map(hint => [ hint.line, hint.raw.split('\n')[0] ])).toEqual([ [ 101, 'ReadMsgBody' ], [ 138, 'body,table,td,p,a,span' ] ]);
+        expect(css[0].ranges!.map(range => brokenEmail.slice(range.from, range.to).split('\n').map(line => line.trim())))
+            .toEqual([
+                [ 'ReadMsgBody', '.ExternalClass', '.ExternalClass,.ExternalClass p,.ExternalClass span,.ExternalClass font,.ExternalClass td,.ExternalClass div' ],
+                [ 'p', 'table', 'table td', 'img', 'a img' ],
+                expect.arrayContaining([ '.container', '@-ms-viewport', '/* Phones */', '/* Small phones */', '}' ])
+            ]);
+        expect(css[0].ranges!.every(range => !/\{[^}]*:/.test(brokenEmail.slice(range.from, range.to)))).toBe(true);
+        expect(css[0].message).toBe('25 selectors in this <style> block (lines 101–133) have no { } block, so they do nothing.'
+            + ' Remove Broken CSS deletes only the underlined CSS: those selectors and the @media they leave empty. Every valid rule stays.');
         expect(css[1].message).toBe('"body,table,td,p,a,span" has no { } block.');
     });
 
@@ -102,9 +111,17 @@ describe('Underlines', () => {
                     continue;
                 }
 
-                const removed = html.slice(Math.min(...changes.map(c => c.from)), Math.max(...changes.map(c => c.to))).trim();
+                // Each removed stretch, less the whitespace around it.
+                const removed = [ ...changes ]
+                    .sort((a, b) => a.from - b.from)
+                    .map(change => html.slice(change.from, change.to).trim())
+                    .filter(Boolean);
+                const underlined = hint.ranges
+                    ? hint.ranges.map(range => html.slice(range.from, range.to))
+                    : [ hint.raw ];
 
-                expect(hint.raw, hint.message).toBe(removed);
+                expect(underlined, hint.message).toEqual(removed);
+                expect(hint.raw).toBe(underlined[0]);
             }
         }
     });

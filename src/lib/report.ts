@@ -61,28 +61,56 @@ export function position(html: string, offset: number): { line: number, col: num
 export function report(reporter: Reporter, rule: Rule, { type = 'error', message, from, to, fix }: Report): void {
     const html: string = (reporter as unknown as { html: string }).html;
 
+    let ranges: { from: number, to: number }[] | undefined;
+
     // A fix that only removes text: the underline is exactly what goes
     // (whole <title>…</title>, whole rule), less the whitespace around it.
+    // A fix that removes several stretches underlines each one (`ranges`),
+    // and the hint itself sits at the first.
     if(fix?.changes.length && fix.changes.every(change => change.insert === '')) {
-        from = Math.min(...fix.changes.map(change => change.from));
-        to = Math.max(...fix.changes.map(change => change.to));
+        const trimmed = [ ...fix.changes ]
+            .sort((a, b) => a.from - b.from)
+            .map(change => {
+                let start = change.from, end = change.to;
 
-        while(from < to && /\s/.test(html[from])) {
-            from++;
-        }
+                while(start < end && /\s/.test(html[start])) {
+                    start++;
+                }
 
-        while(to > from && /\s/.test(html[to - 1])) {
-            to--;
+                while(end > start && /\s/.test(html[end - 1])) {
+                    end--;
+                }
+
+                return { from: start, to: end };
+            })
+            .filter(range => range.to > range.from);
+
+        if(trimmed.length) {
+            from = trimmed[0].from;
+            to = trimmed[0].to;
+
+            if(trimmed.length > 1) {
+                ranges = trimmed;
+            }
         }
     }
+
     const { line, col } = position(html, from);
     const messages = (reporter as unknown as { messages: object[] }).messages;
     const count = messages.length;
 
     reporter[type === 'error' ? 'error' : 'warn'](message, line, col, rule, html.slice(from, Math.max(from, to)));
 
-    if(fix && messages.length > count) {
-        (messages[messages.length - 1] as { fix?: Fix }).fix = fix;
+    if(messages.length > count) {
+        const message = messages[messages.length - 1] as { fix?: Fix, ranges?: { from: number, to: number }[] };
+
+        if(fix) {
+            message.fix = fix;
+        }
+
+        if(ranges) {
+            message.ranges = ranges;
+        }
     }
 }
 

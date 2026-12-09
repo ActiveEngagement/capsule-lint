@@ -2,7 +2,7 @@ import { readFileSync } from 'fs';
 import { resolve } from 'path';
 import rules from '../src/capsule.config';
 import { checkStylesheet } from '../src/lib/css';
-import { lint } from '../src/index';
+import { CapsuleHint, lint } from '../src/index';
 
 function doc(rule) {
     return readFileSync(resolve(__dirname, `examples/${rule}/document.html`), 'utf8');
@@ -24,6 +24,11 @@ async function rule(rule, options?) {
 // The CSS rules' fixtures check every problem on its own ("each"); the
 // default groups a block's problems into one (see the grouping tests).
 const each = (name: string) => rule(name, 'each');
+
+/** `html` with a hint's fix made (its changes never overlap). */
+const applyFix = (html: string, hint: CapsuleHint) => [ ...hint.fix!.changes ]
+    .sort((a, b) => b.from - a.from)
+    .reduce((text, change) => text.slice(0, change.from) + change.insert + text.slice(change.to), html);
 
 describe('Rule: "attr-no-duplication"', () => {
     it('Throws errors for duplicate attributes.', () => {
@@ -236,17 +241,58 @@ describe('Grouping CSS problems', () => {
         expect(hints[0]).toMatchObject({
             line: 2,
             col: 5,
-            raw: 'p\n    table td\n    .wrapper{width:100%;}\n    @media only screen and (max-width:600px){\n      .pad\n      h1',
-            message: '4 selectors in this <style> block (lines 2–7) have no { } block, so they do nothing or break the rule after them.',
+            raw: 'p\n    table td',
+            message: '4 selectors in this <style> block (lines 2–7) have no { } block, so they do nothing.'
+                + ' Remove Broken CSS deletes only the underlined CSS: those selectors and the @media they leave empty. Every valid rule stays.',
             fix: { title: 'Remove Broken CSS' }
         });
 
-        const change = hints[0].fix!.changes[0];
-        const fixed = html.slice(0, change.from) + change.insert + html.slice(change.to);
+        // Underlined: the bare selectors and the whole emptied @media, not .wrapper.
+        expect(hints[0].ranges!.map(range => html.slice(range.from, range.to)))
+            .toEqual([ 'p\n    table td', '@media only screen and (max-width:600px){\n      .pad\n      h1\n    }' ]);
+
+        const fixed = applyFix(html, hints[0]);
 
         // Nothing left to fix, not even the @media the removals emptied.
         expect(lint(fixed, { 'valid-style-blocks': 'each' })).toEqual([]);
         expect(fixed).toBe('<style>\n    .wrapper{width:100%;}\n</style>\n');
+    });
+
+    it('Keeps valid rules inside @media when bare selectors sit above and right before it.', () => {
+        const html = [
+            '<style>',
+            '    .a',
+            '    .b{color:red;}',
+            '    .c',
+            '    @media only screen and (max-width:600px){',
+            '      .wrapper{width:100% !important;}',
+            '      .d',
+            '      .pad{padding:10px !important;}',
+            '    }',
+            '</style>',
+            ''
+        ].join('\n');
+        const hints = lint(html, { 'valid-style-blocks': true });
+
+        expect(hints).toHaveLength(1);
+        expect(hints[0].message).toBe('3 selectors in this <style> block (lines 2–7) have no { } block, so they do nothing.'
+            + ' Remove Broken CSS deletes only the underlined CSS: those selectors. Every valid rule stays.');
+        // Only the three bare selectors: the @media and its rules aren't underlined.
+        expect(hints[0].ranges!.map(range => html.slice(range.from, range.to))).toEqual([ '.a', '.c', '.d' ]);
+
+        const fixed = applyFix(html, hints[0]);
+
+        expect(fixed).toBe([
+            '<style>',
+            '    .b{color:red;}',
+            '    @media only screen and (max-width:600px){',
+            '      .wrapper{width:100% !important;}',
+            '      .pad{padding:10px !important;}',
+            '    }',
+            '</style>',
+            ''
+        ].join('\n'));
+        expect(lint(fixed, { 'valid-style-blocks': 'each' })).toEqual([]);
     });
 
     it('Names the first problem when they differ, and fixes them all.', () => {
@@ -257,9 +303,7 @@ describe('Grouping CSS problems', () => {
         expect(hints[0].message).toBe('5 CSS problems in this <style> block (lines 2–6). The first: Extra "}" with no matching "{".');
         expect(hints[0].fix!.title).toBe('Fix CSS');
 
-        const change = hints[0].fix!.changes[0];
-
-        expect(lint(html.slice(0, change.from) + change.insert + html.slice(change.to), { 'valid-style-blocks': 'each' })).toEqual([]);
+        expect(lint(applyFix(html, hints[0]), { 'valid-style-blocks': 'each' })).toEqual([]);
     });
 
     it('Keeps a single problem as it is.', () => {
