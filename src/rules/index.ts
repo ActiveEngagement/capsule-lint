@@ -13,6 +13,7 @@ import htmlValidChildrenOrder from './html-valid-children-order';
 import imgSrcRequired from './img-src-required';
 import invalidAttributeChar from './invalid-attribute-char';
 import nestedParagraphs from './nested-paragraphs';
+import noBrRuns from './no-br-runs';
 import noClosingVoidTags from './no-closing-void-tags';
 import noEmptyStyle from './no-empty-style';
 import noEntiesInAttributes from './no-entities-in-attributes';
@@ -39,6 +40,7 @@ export default {
     'img-src-required': imgSrcRequired,
     'invalid-attribute-char': invalidAttributeChar,
     'nested-paragraphs': nestedParagraphs,
+    'no-br-runs': noBrRuns,
     'no-closing-void-tags': noClosingVoidTags,
     'no-empty-style': noEmptyStyle,
     'no-entities-in-attributes': noEntiesInAttributes,

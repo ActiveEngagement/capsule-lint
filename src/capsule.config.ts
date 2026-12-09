@@ -17,6 +17,7 @@ export default {
 	"img-src-required": true,
 	"invalid-attribute-char": true,
 	"nested-paragraphs": true,
+	"no-br-runs": true,
 	"no-closing-void-tags": true,
 	"no-empty-style": true,
 	"no-enties-in-attributes": ['style', 'class', 'id'],

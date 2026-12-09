@@ -469,3 +469,46 @@ describe('Empty conditional comments', () => {
         expect(lint(page('<!--[if !mso]><!--><meta http-equiv="X-UA-Compatible" content="IE=edge"><!--<![endif]-->\n<!--[if mso]><xml></xml><![endif]-->\n'))).toEqual([]);
     });
 });
+
+describe('Runs of <br> tags', () => {
+    const page = (body: string) => `<!DOCTYPE html>\n<html>\n<head>\n<title>x</title>\n</head>\n<body>\n${body}</body>\n</html>\n`;
+    const brs = (count: number, indent = ' ') => Array.from({ length: count }, () => `${indent}<br>`).join('\n');
+
+    it('removes a <div> that holds only line breaks and &nbsp;', () => {
+        const html = page(`<p>x</p>\n<div>\n${brs(27)}\n &nbsp;</div>\n<p>y</p>\n`);
+        const hints = lint(html);
+
+        expect(hints).toHaveLength(1);
+        expect(hints[0]).toMatchObject({
+            type: 'warning',
+            rule: { id: 'no-br-runs' },
+            message: '27 <br> tags in a row only add blank space. Remove Line Breaks removes them and the <div> that holds only them.',
+            fix: { title: 'Remove Line Breaks' }
+        });
+        // The underline is the whole <div>, exactly what goes.
+        expect(hints[0].raw.startsWith('<div>') && hints[0].raw.endsWith('</div>')).toBe(true);
+        expect(applyFix(html, hints[0])).toBe(page('<p>x</p>\n<p>y</p>\n'));
+    });
+
+    it('removes just the run when its parent holds more, or is a table cell', () => {
+        for(const [ open, close ] of [ [ '<div>', '</div>' ], [ '<table><tr><td>', '</td></tr></table>' ] ]) {
+            const html = page(`${open}text\n${brs(4)}\n${close}\n`);
+            const hints = lint(html);
+
+            expect(hints).toHaveLength(1);
+            expect(hints[0].message).toBe('4 <br> tags in a row only add blank space. Remove Line Breaks removes them.');
+            expect(hints[0].raw).toBe(brs(4).trim());
+            expect(applyFix(html, hints[0])).toBe(page(`${open}text\n${close}\n`));
+        }
+    });
+
+    it('leaves one or two line breaks, and breaks with text between them', () => {
+        expect(lint(page('<p>a<br><br>b</p>\n<p>a<br>b<br>c<br>d</p>\n'))).toEqual([]);
+    });
+
+    it('counts <br/> and &nbsp; between them', () => {
+        const html = page('<p>a<br/>&nbsp;<br />\n<br></p>\n');
+
+        expect(lint(html)).toMatchObject([ { rule: { id: 'no-br-runs' }, raw: '<br/>&nbsp;<br />\n<br>' } ]);
+    });
+});
