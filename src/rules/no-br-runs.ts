@@ -91,6 +91,17 @@ const rule: Rule = {
                 const wrapper = parent && WRAPPERS.has(parent.name) && !rest;
                 const range = wrapper ? removal(doc, parent.from, parent.to!) : removal(doc, from, to);
 
+                // Blank lines right before the spacing are spacing too.
+                while(range.from > 0 && doc[range.from - 1] === '\n') {
+                    const lineStart = doc.lastIndexOf('\n', range.from - 2) + 1;
+
+                    if(doc.slice(lineStart, range.from - 1).trim()) {
+                        break;
+                    }
+
+                    range.from = lineStart;
+                }
+
                 report(reporter, this, {
                     type: 'warning',
                     message: wrapper

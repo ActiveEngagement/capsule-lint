@@ -512,3 +512,13 @@ describe('Runs of <br> tags', () => {
         expect(lint(html)).toMatchObject([ { rule: { id: 'no-br-runs' }, raw: '<br/>&nbsp;<br />\n<br>' } ]);
     });
 });
+
+describe('Runs of <br> tags, with blank lines', () => {
+    it('takes the blank lines right before the run too', () => {
+        const html = '<!DOCTYPE html>\n<html>\n<head>\n<title>x</title>\n</head>\n<body>\n<p>x</p>\n  \n\n <br>\n <br>\n <br>\n</body>\n</html>\n';
+        const hints = lint(html);
+
+        expect(hints).toHaveLength(1);
+        expect(applyFix(html, hints[0])).toBe('<!DOCTYPE html>\n<html>\n<head>\n<title>x</title>\n</head>\n<body>\n<p>x</p>\n</body>\n</html>\n');
+    });
+});
