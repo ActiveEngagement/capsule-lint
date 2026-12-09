@@ -43,10 +43,13 @@ export function repair(css: string, check: Check): string {
         return css;
     }
 
-    // Tidy the gaps the removed lines leave: no runs of blank lines.
+    // Tidy the gaps the removed lines leave: no runs of blank lines, and none
+    // at the start or before the closing tag's own line.
     return text
         .replace(/\n[ \t]+(?=\n)/g, '\n')
-        .replace(/\n{3,}/g, '\n\n');
+        .replace(/\n{3,}/g, '\n\n')
+        .replace(/^\n+(?=\n)/, '')
+        .replace(/\n+([ \t]*)$/, '\n$1');
 }
 
 /**

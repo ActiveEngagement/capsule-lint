@@ -165,6 +165,29 @@ class Scanner {
         return { title, changes: [ { ...removal(this.css, from, to), insert: '' } ] };
     }
 
+    /** `from`, moved back over comment lines right above it (`/* Phones *\/` heading an @media). */
+    private withHeadingComments(from: number): number {
+        let lineStart = this.css.lastIndexOf('\n', from - 1) + 1;
+
+        if(this.css.slice(lineStart, from).trim()) {
+            return from;
+        }
+
+        while(lineStart > 0) {
+            const previous = this.css.lastIndexOf('\n', lineStart - 2) + 1;
+            const line = this.css.slice(previous, lineStart - 1).trim();
+
+            if(!/^\/\*[\s\S]*\*\/$/.test(line) || line.slice(2, -2).includes('*/')) {
+                break;
+            }
+
+            from = previous;
+            lineStart = previous;
+        }
+
+        return from;
+    }
+
     // MARK: Lexing
 
     private get eof(): boolean {
@@ -503,7 +526,7 @@ class Scanner {
                 this.ruleList({ at, name: text });
 
                 if(this.issues.length === before && !this.src.slice(bodyStart, this.pos - 1).replace(/\/\*[\s\S]*?\*\//g, '').trim()) {
-                    this.issue(`${quote(text)} is empty.`, prelude.from, prelude.to, this.removeFix(`Remove ${name}`, prelude.from, this.pos), 'warning');
+                    this.issue(`${quote(text)} is empty.`, prelude.from, prelude.to, this.removeFix(`Remove ${name}`, this.withHeadingComments(prelude.from), this.pos), 'warning');
                 }
             }
             else if(DECLARATION_RULES.test(name)) {
@@ -534,7 +557,7 @@ class Scanner {
             return;
         }
 
-        this.issue(`${quote(text)} has no { } block.`, prelude.from, prelude.to, this.removeFix(`Remove ${name}`, prelude.from, prelude.to));
+        this.issue(`${quote(text)} has no { } block.`, prelude.from, prelude.to, this.removeFix(`Remove ${name}`, this.withHeadingComments(prelude.from), prelude.to));
     }
 
     /** Skips a block this checker doesn't look inside, through its closing `}`. */
