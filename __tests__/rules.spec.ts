@@ -394,3 +394,57 @@ describe('Repeated <head> and <body>', () => {
         });
     }
 });
+
+describe('Empty <style> tags', () => {
+    const page = (head: string) => `<!DOCTYPE html>\n<html>\n<head>\n<title>x</title>\n${head}</head>\n<body>\n<p>x</p>\n</body>\n</html>\n`;
+    const clean = page('');
+
+    const cases: [string, string, string, string, string][] = [
+        [ 'removes a <style> with only whitespace', page('<style type="text/css">\n    </style>\n'), '<style type="text/css">\n    </style>',
+            'Empty <style> tag. It has no CSS, so Remove Empty Style removes it.', clean ],
+        [ 'removes <style></style>', page('<style></style>\n'), '<style></style>',
+            'Empty <style> tag. It has no CSS, so Remove Empty Style removes it.', clean ],
+        [ 'removes a <style> with only comments', page('<style>/* nothing */</style>\n'), '<style>/* nothing */</style>',
+            'Empty <style> tag. It has no CSS, so Remove Empty Style removes it.', clean ],
+        [ 'removes an Outlook comment the empty <style> was all of', page('<!--[if mso]>\n<style>\n</style>\n<![endif]-->\n'), '<!--[if mso]>\n<style>\n</style>\n<![endif]-->',
+            'Empty <style> tag, the only thing in this Outlook conditional comment. Remove Empty Style removes both.', clean ],
+        [ 'keeps an Outlook comment that holds more', page('<!--[if mso]>\n<xml><o:x></o:x></xml>\n<style>\n</style>\n<![endif]-->\n'), '<style>\n</style>',
+            'Empty <style> tag. It has no CSS, so Remove Empty Style removes it.', page('<!--[if mso]>\n<xml><o:x></o:x></xml>\n<![endif]-->\n') ],
+    ];
+
+    for(const [ name, html, raw, message, fixed ] of cases) {
+        it(name, () => {
+            const hints = lint(html);
+
+            expect(hints).toHaveLength(1);
+            expect(hints[0]).toMatchObject({ raw, message, type: 'warning', rule: { id: 'no-empty-style' }, fix: { title: 'Remove Empty Style' } });
+            expect(applyFix(html, hints[0])).toBe(fixed);
+            expect(lint(applyFix(html, hints[0]))).toEqual([]);
+        });
+    }
+
+    it('leaves a <style> with CSS alone', () => {
+        expect(lint(page('<style>p{color:red}</style>\n'))).toEqual([]);
+    });
+
+    const broken: [string, string, string][] = [
+        [ 'one bare selector', page('<style>\n  p\n</style>\n'), '"p" has no { } block. Nothing valid is left, so Remove Broken CSS removes the whole <style> tag.' ],
+        [ 'only bare selectors and the @media they empty', page('<style>\n  p\n  td\n  @media screen{\n    .pad\n  }\n</style>\n'),
+            '3 selectors in this <style> block (lines 6–9) have no { } block, so they do nothing. Nothing valid is left, so Remove Broken CSS removes the whole <style> tag.' ],
+        [ 'only bare selectors in an Outlook comment', page('<!--[if mso]>\n<style>\n  p\n  td\n</style>\n<![endif]-->\n'),
+            '2 selectors in this <style> block (lines 7–8) have no { } block, so they do nothing. Nothing valid is left, so Remove Broken CSS removes the whole <style> tag and the Outlook comment around it.' ],
+    ];
+
+    for(const [ name, html, message ] of broken) {
+        it(`Remove Broken CSS takes the whole <style> out when nothing valid is left: ${name}`, () => {
+            const hints = lint(html);
+
+            expect(hints).toHaveLength(1);
+            expect(hints[0]).toMatchObject({ message, rule: { id: 'valid-style-blocks' }, fix: { title: 'Remove Broken CSS' } });
+            // The underline is the whole element (and comment), exactly what goes.
+            expect(hints[0].raw.startsWith('<style') || hints[0].raw.startsWith('<!--[if mso]>')).toBe(true);
+            expect(applyFix(html, hints[0])).toBe(clean);
+            expect(lint(applyFix(html, hints[0]))).toEqual([]);
+        });
+    }
+});

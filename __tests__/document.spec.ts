@@ -42,7 +42,7 @@ describe('lint() on a badly broken email', () => {
         // Underlined where the fix removes: the bare selectors and the
         // emptied @media (braces and heading comment too), never the valid
         // rules between them.
-        expect(css.map(hint => [ hint.line, hint.raw.split('\n')[0] ])).toEqual([ [ 101, 'ReadMsgBody' ], [ 138, 'body,table,td,p,a,span' ] ]);
+        expect(css.map(hint => [ hint.line, hint.raw.split('\n')[0] ])).toEqual([ [ 101, 'ReadMsgBody' ], [ 136, '<!--[if mso]>' ] ]);
         expect(css[0].ranges!.map(range => brokenEmail.slice(range.from, range.to).split('\n').map(line => line.trim())))
             .toEqual([
                 [ 'ReadMsgBody', '.ExternalClass', '.ExternalClass,.ExternalClass p,.ExternalClass span,.ExternalClass font,.ExternalClass td,.ExternalClass div' ],
@@ -52,7 +52,7 @@ describe('lint() on a badly broken email', () => {
         expect(css[0].ranges!.every(range => !/\{[^}]*:/.test(brokenEmail.slice(range.from, range.to)))).toBe(true);
         expect(css[0].message).toBe('25 selectors in this <style> block (lines 101–133) have no { } block, so they do nothing.'
             + ' Remove Broken CSS deletes only the underlined CSS: those selectors and the @media they leave empty. Every valid rule stays.');
-        expect(css[1].message).toBe('"body,table,td,p,a,span" has no { } block.');
+        expect(css[1].message).toBe('"body,table,td,p,a,span" has no { } block. Nothing valid is left, so Remove Broken CSS removes the whole <style> tag and the Outlook comment around it.');
     });
 
     it('Reports every bare selector when asked for each problem.', () => {
