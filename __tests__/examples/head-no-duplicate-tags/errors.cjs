@@ -2,7 +2,7 @@ module.exports = [
     {
         "type": "error",
         "message": "Duplicate <title>. The first is on line 1.",
-        "raw": "<title>",
+        "raw": "<title>B</title>",
         "evidence": "<title>B</title><base href=\"https://a.com/\"><base href=\"https://b.com/\"><meta name=\"Viewport\" content=\"width=600\"><meta charset=\"utf-8\"><meta name=\"description\" content=\"x\"></head>",
         "line": 2,
         "col": 1,

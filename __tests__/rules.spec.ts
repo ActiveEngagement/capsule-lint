@@ -236,7 +236,7 @@ describe('Grouping CSS problems', () => {
         expect(hints[0]).toMatchObject({
             line: 2,
             col: 5,
-            raw: 'p',
+            raw: 'p\n    table td\n    .wrapper{width:100%;}\n    @media only screen and (max-width:600px){\n      .pad\n      h1',
             message: '4 selectors in this <style> block (lines 2–7) have no { } block, so they do nothing or break the rule after them.',
             fix: { title: 'Remove Broken CSS' }
         });

@@ -25,7 +25,7 @@ module.exports = [
     {
         "type": "error",
         "message": "Nested rule \"&:hover\" doesn't work in email CSS. Move it out of \".b\".",
-        "raw": "&:hover",
+        "raw": "&:hover{color:red}",
         "evidence": ".b{color:blue; &:hover{color:red} }",
         "line": 3,
         "col": 16,
@@ -48,7 +48,7 @@ module.exports = [
     {
         "type": "error",
         "message": "This { } block has no selector.",
-        "raw": "{",
+        "raw": "{color:green}",
         "evidence": "{color:green}",
         "line": 4,
         "col": 1,
@@ -71,7 +71,7 @@ module.exports = [
     {
         "type": "warning",
         "message": "\".c\" has an empty { } block.",
-        "raw": ".c",
+        "raw": ".c{}",
         "evidence": ".c{}",
         "line": 5,
         "col": 1,

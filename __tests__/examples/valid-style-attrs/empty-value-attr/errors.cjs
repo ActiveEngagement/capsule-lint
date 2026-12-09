@@ -2,7 +2,7 @@ module.exports = [
     {
         "type": "error",
         "message": "\"background-color\" has no value.",
-        "raw": "background-color:",
+        "raw": "background-color:;",
         "evidence": "<div style=\"color:red;background-color:;\"></div>",
         "line": 1,
         "col": 23,

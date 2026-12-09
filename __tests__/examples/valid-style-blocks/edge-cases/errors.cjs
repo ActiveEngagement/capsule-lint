@@ -2,7 +2,7 @@ module.exports = [
     {
         "type": "warning",
         "message": "\"@media print\" is empty.",
-        "raw": "@media print",
+        "raw": "@media print {}",
         "evidence": "@media print {}",
         "line": 2,
         "col": 1,

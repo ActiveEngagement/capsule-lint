@@ -2,7 +2,7 @@ module.exports = [
     {
         "type": "error",
         "message": "\"eb-garamond, serif\" is missing the \":\" between property and value.",
-        "raw": "eb-garamond, serif",
+        "raw": "eb-garamond, serif;",
         "evidence": "<div style=\"eb-garamond, serif; background-color:; :red;color=red;\"></div>",
         "line": 1,
         "col": 13,
@@ -25,7 +25,7 @@ module.exports = [
     {
         "type": "error",
         "message": "\"background-color\" has no value.",
-        "raw": "background-color:",
+        "raw": "background-color:;",
         "evidence": "<div style=\"eb-garamond, serif; background-color:; :red;color=red;\"></div>",
         "line": 1,
         "col": 33,
@@ -48,7 +48,7 @@ module.exports = [
     {
         "type": "error",
         "message": "\":red\" has no property name.",
-        "raw": ":red",
+        "raw": ":red;",
         "evidence": "<div style=\"eb-garamond, serif; background-color:; :red;color=red;\"></div>",
         "line": 1,
         "col": 52,
@@ -71,7 +71,7 @@ module.exports = [
     {
         "type": "error",
         "message": "\"color=red\" is missing the \":\" between property and value.",
-        "raw": "color=red",
+        "raw": "color=red;",
         "evidence": "<div style=\"eb-garamond, serif; background-color:; :red;color=red;\"></div>",
         "line": 1,
         "col": 57,

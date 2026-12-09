@@ -60,6 +60,21 @@ export function position(html: string, offset: number): { line: number, col: num
  */
 export function report(reporter: Reporter, rule: Rule, { type = 'error', message, from, to, fix }: Report): void {
     const html: string = (reporter as unknown as { html: string }).html;
+
+    // A fix that only removes text: the underline is exactly what goes
+    // (whole <title>…</title>, whole rule), less the whitespace around it.
+    if(fix?.changes.length && fix.changes.every(change => change.insert === '')) {
+        from = Math.min(...fix.changes.map(change => change.from));
+        to = Math.max(...fix.changes.map(change => change.to));
+
+        while(from < to && /\s/.test(html[from])) {
+            from++;
+        }
+
+        while(to > from && /\s/.test(html[to - 1])) {
+            to--;
+        }
+    }
     const { line, col } = position(html, from);
     const messages = (reporter as unknown as { messages: object[] }).messages;
     const count = messages.length;

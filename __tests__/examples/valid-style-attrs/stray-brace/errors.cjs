@@ -25,7 +25,7 @@ module.exports = [
     {
         "type": "error",
         "message": "A style attribute can't contain a { } block.",
-        "raw": "{",
+        "raw": "{font-size:1px}",
         "evidence": "<p style=\"color:red}; width:10px; {font-size:1px}\"></p>",
         "line": 1,
         "col": 35,

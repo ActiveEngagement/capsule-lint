@@ -1,6 +1,6 @@
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
-import { CapsuleHint, Change, lint } from '../src/index';
+import { CapsuleHint, Change, defaultConfig as lintConfig, lint } from '../src/index';
 
 const brokenEmail = readFileSync(resolve(__dirname, 'examples/broken-email/document.html'), 'utf8');
 
@@ -37,7 +37,9 @@ describe('lint() on a badly broken email', () => {
     it('Reports each broken <style> block once, not one "Unknown word".', () => {
         const css = hints.filter(hint => hint.rule.id === 'valid-style-blocks');
 
-        expect(css.map(hint => [ hint.line, hint.raw ])).toEqual([ [ 101, 'ReadMsgBody' ], [ 138, 'body,table,td,p,a,span' ] ]);
+        // Underlined from the first broken selector through the last.
+        expect(css.map(hint => [ hint.line, hint.raw.split('\n')[0], hint.raw.split('\n').at(-1)!.trim() ]))
+            .toEqual([ [ 101, 'ReadMsgBody', '.btn-fix a' ], [ 138, 'body,table,td,p,a,span', 'body,table,td,p,a,span' ] ]);
         expect(css[0].message).toBe('25 selectors in this <style> block (lines 101–133) have no { } block, so they do nothing or break the rule after them.');
         expect(css[1].message).toBe('"body,table,td,p,a,span" has no { } block.');
     });
@@ -72,6 +74,29 @@ describe('lint() on a badly broken email', () => {
         expect(fixed.filter(hint => hint.rule.id === 'valid-style-blocks' && hint.type === 'error')).toHaveLength(0);
         expect(fixed.filter(hint => hint.rule.id === 'conditional-comments')).toHaveLength(0);
         expect(fixed.filter(hint => hint.rule.id === 'head-no-duplicate-tags')).toHaveLength(0);
+    });
+});
+
+describe('Underlines', () => {
+    const examples = [ 'broken-email', 'head-no-duplicate-tags', 'conditional-comments', 'tag-pair/custom-marker',
+        'valid-style-blocks/stray-and-nested', 'valid-style-blocks/edge-cases', 'valid-style-attrs' ];
+
+    it.each(examples)('cover exactly what a removing fix removes, in %s', name => {
+        const html = readFileSync(resolve(__dirname, `examples/${name}/document.html`), 'utf8');
+
+        for(const options of [ undefined, { ...lintConfig, 'valid-style-blocks': 'each', 'valid-style-attrs': 'each' } as const ]) {
+            for(const hint of lint(html, options)) {
+                const changes = hint.fix?.changes ?? [];
+
+                if(!changes.length || changes.some(change => change.insert)) {
+                    continue;
+                }
+
+                const removed = html.slice(Math.min(...changes.map(c => c.from)), Math.max(...changes.map(c => c.to))).trim();
+
+                expect(hint.raw, hint.message).toBe(removed);
+            }
+        }
     });
 });
 

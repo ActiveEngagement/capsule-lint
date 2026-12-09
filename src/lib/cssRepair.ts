@@ -96,8 +96,9 @@ export function group(issues: CssIssue[], css: string, base: number, check: Chec
         message: sorted.every(issue => /has no \{ \} block/.test(issue.message))
             ? `${sorted.length} selectors in this ${where} (${span}) have no { } block, so they do nothing or break the rule after them.`
             : `${sorted.length} CSS problems in this ${where} (${span}). The first: ${first.message.replace(/, so CSS merges.*$/, '.')}`,
+        // From the first problem through the last: the broken CSS.
         from: first.from,
-        to: first.to,
+        to: Math.max(...sorted.map(issue => issue.to)),
         fix
     } ];
 }
