@@ -115,6 +115,8 @@ type Part = { from: number, to: number };
 class Scanner {
     public issues: CssIssue[] = [];
     private pos = 0;
+    /** Where an unclosed string or comment starts: it, not a selector, is the problem there. */
+    private broken: number[] = [];
 
     constructor(
         private readonly css: string,
@@ -190,6 +192,7 @@ class Scanner {
         const end = this.src.indexOf('*/', this.pos + 2);
 
         if(end < 0) {
+            this.broken.push(this.pos);
             this.issue('Comment is never closed. Add "*/".', this.pos, this.pos + 2, {
                 title: 'Close Comment',
                 changes: [ { from: this.src.length, to: this.src.length, insert: ' */' } ]
@@ -224,6 +227,7 @@ class Scanner {
             }
         }
 
+        this.broken.push(start);
         this.issue(`The ${q === '"' ? 'double' : 'single'} quote here is never closed. Add ${q}.`, start, start + 1);
     }
 
@@ -422,6 +426,20 @@ class Scanner {
 
     private rule(prelude: Part, stop: string): void {
         const parts = this.selectorParts(prelude);
+
+        // A selector that runs into an unclosed string or comment is reported
+        // as that, once.
+        if(parts.some(part => this.broken.some(at => part.from <= at && at < part.to))) {
+            if(stop === '{' || stop === ';') {
+                this.pos++;
+            }
+
+            if(stop === '{') {
+                this.skipBlock({ at: prelude.from, name: this.text(prelude.from, prelude.to) });
+            }
+
+            return;
+        }
 
         if(stop === '{') {
             const selector = parts.pop();
@@ -652,7 +670,7 @@ class Scanner {
         this.issue(
             open
                 ? `Nested rule ${quote(name)} doesn't work in email CSS. Move it out of ${quote(open.name, 30)}.`
-                : `A style attribute can't hold a rule like ${quote(name)}.`,
+                : name ? `A style attribute can't hold a rule like ${quote(name)}.` : 'A style attribute can\'t contain a { } block.',
             rule.from,
             Math.max(rule.to, blockStart),
             this.removeFix('Remove Rule', rule.from, this.pos)

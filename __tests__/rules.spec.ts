@@ -1,6 +1,7 @@
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
 import rules from '../src/capsule.config';
+import { checkStylesheet } from '../src/lib/css';
 import { lint } from '../src/index';
 
 function doc(rule) {
@@ -163,6 +164,10 @@ describe('Rule: "valid-style-attrs"', () => {
         return rule('valid-style-attrs/empty-value-attr');
     });
 
+    it('Reports braces in a style attribute.', () => {
+        return rule('valid-style-attrs/stray-brace');
+    });
+
     it('Passes valid CSS (including url() values) in attributes.', () => {
         // The shared helper matches against `toMatchObject([])`, so assert
         // emptiness directly here to guard against false positives (notably
@@ -202,6 +207,15 @@ describe('Rule: "valid-style-blocks"', () => {
         return rule('valid-style-blocks/empty-value');
     });
 
+    it('Reports an empty @media, an @media ended by ";", and an unclosed string or comment once each.', () => {
+        return rule('valid-style-blocks/edge-cases');
+    });
+
+    it('Falls back to PostCSS for anything the checker passes but PostCSS rejects.', () => {
+        expect(checkStylesheet('a { color: red }')).toEqual([]);
+        expect(checkStylesheet('a[href {color:red}', 10)).toMatchObject([ { message: 'Invalid CSS: Unclosed bracket.', from: 11 } ]);
+    });
+
     it('Passes real-world email CSS: resets, hacks, @font-face, @import, FreeMarker and conditional comments.', () => {
         const html = readFileSync(resolve(__dirname, 'examples/valid-style-blocks/valid/document.html'), 'utf8');
 
@@ -222,7 +236,7 @@ describe('Rule: "conditional-comments"', () => {
 });
 
 describe('Rule: "head-no-duplicate-tags"', () => {
-    it('Reports a repeated <title>, charset and named <meta> in one <head>.', () => {
+    it('Reports a repeated <title>, <base>, charset and named <meta> in one <head>, not tags outside it.', () => {
         return rule('head-no-duplicate-tags');
     });
 });
