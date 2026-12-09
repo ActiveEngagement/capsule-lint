@@ -346,3 +346,51 @@ describe('Rule: "head-no-duplicate-tags"', () => {
         return rule('head-no-duplicate-tags');
     });
 });
+
+describe('Repeated <head> and <body>', () => {
+    const page = (head: string, body: string) => `<!DOCTYPE html>\n<html>\n${head}${body}</html>\n`;
+
+    const cases: [string, string, string, string][] = [
+        [
+            'merges a second <head> into the first, skipping tags the first already has',
+            page('<head>\n<title>a</title>\n</head>\n<head>\n<meta charset="utf-8">\n<title>b</title>\n</head>\n', '<body>\n<p>x</p>\n</body>\n'),
+            'A second <head>. The first is on line 3. Merge Into First <head> moves its tags there, skipping any the first already has.',
+            page('<head>\n<title>a</title>\n<meta charset="utf-8">\n</head>\n', '<body>\n<p>x</p>\n</body>\n')
+        ],
+        [
+            'unwraps a <head> inside the first',
+            page('<head>\n<title>a</title>\n<head>\n<meta charset="utf-8">\n</head>\n</head>\n', '<body>\n<p>x</p>\n</body>\n'),
+            'A second <head>. The first is on line 3. Merge Into First <head> moves its tags there, skipping any the first already has.',
+            page('<head>\n<title>a</title>\n<meta charset="utf-8">\n</head>\n', '<body>\n<p>x</p>\n</body>\n')
+        ],
+        [
+            'merges a second <body> into the first',
+            page('<head>\n<title>a</title>\n</head>\n', '<body>\n<p>x</p>\n</body>\n<body>\n<p>y</p>\n</body>\n'),
+            'A second <body>. The first is on line 6. Merge Into First <body> moves its content there.',
+            page('<head>\n<title>a</title>\n</head>\n', '<body>\n<p>x</p>\n<p>y</p>\n</body>\n')
+        ],
+        [
+            'unwraps a <body> inside the first',
+            page('<head>\n<title>a</title>\n</head>\n', '<body>\n<p>x</p>\n<body>\n<p>y</p>\n</body>\n</body>\n'),
+            'A second <body>. The first is on line 6. Merge Into First <body> moves its content there.',
+            page('<head>\n<title>a</title>\n</head>\n', '<body>\n<p>x</p>\n<p>y</p>\n</body>\n')
+        ]
+    ];
+
+    for(const [ name, html, message, fixed ] of cases) {
+        it(name, () => {
+            const hints = lint(html);
+
+            // One problem, underlined at the repeated start and end tags only.
+            expect(hints).toHaveLength(1);
+            expect(hints[0]).toMatchObject({ message, raw: hints[0].raw.startsWith('<head') ? '<head>' : '<body>' });
+            expect(hints[0].ranges!.map(range => html.slice(range.from, range.to))).toEqual([ hints[0].raw, hints[0].raw.replace('<', '</') ]);
+
+            // The fix leaves nothing behind.
+            const result = applyFix(html, hints[0]);
+
+            expect(result).toBe(fixed);
+            expect(lint(result)).toEqual([]);
+        });
+    }
+});

@@ -1,29 +1,11 @@
 import { Rule } from 'htmlhint/types';
-import { EventTree } from '../lib/EventTree';
+import { duplicateSection } from '../lib/duplicateSection';
 
 const rule: Rule = {
     id: 'head-no-duplicates',
     description: 'The head tag must not be a duplicate.',
     init(parser, reporter) {
-        new EventTree(parser, reporter, root => {
-            let head;
-
-            for(let node of root.find('head')) {
-                if(!head) {
-                    head = node;
-
-                    continue;
-                }
-
-                reporter.error(
-                    `Duplicate <head>. The first <head> is on line ${head.line}.`,
-                    node.line,
-                    node.col,
-                    this,
-                    node.raw
-                );
-            }
-        });
+        duplicateSection(this, parser, reporter, 'head');
     }
 };
 

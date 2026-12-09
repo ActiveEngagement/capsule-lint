@@ -12,6 +12,8 @@ type Report = {
     message: string,
     from: number,
     to: number,
+    /** Several stretches to underline, when the problem is more than one place (absolute offsets). */
+    ranges?: { from: number, to: number }[],
     fix?: Fix
 };
 
@@ -58,16 +60,14 @@ export function position(html: string, offset: number): { line: number, col: num
  * them, so an editor underlines just the problem (from + raw.length), and the
  * optional fix rides along on the hint.
  */
-export function report(reporter: Reporter, rule: Rule, { type = 'error', message, from, to, fix }: Report): void {
+export function report(reporter: Reporter, rule: Rule, { type = 'error', message, from, to, ranges, fix }: Report): void {
     const html: string = (reporter as unknown as { html: string }).html;
-
-    let ranges: { from: number, to: number }[] | undefined;
 
     // A fix that only removes text: the underline is exactly what goes
     // (whole <title>…</title>, whole rule), less the whitespace around it.
     // A fix that removes several stretches underlines each one (`ranges`),
     // and the hint itself sits at the first.
-    if(fix?.changes.length && fix.changes.every(change => change.insert === '')) {
+    if(!ranges && fix?.changes.length && fix.changes.every(change => change.insert === '')) {
         const trimmed = [ ...fix.changes ]
             .sort((a, b) => a.from - b.from)
             .map(change => {

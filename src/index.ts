@@ -51,6 +51,14 @@ const DOCUMENT_CASCADE = new Set([
     'html-valid-children-order'
 ]);
 
+// Rules that also report a repeated <head> or <body>, as misplaced.
+const SECTION_PLACEMENT = new Set([
+    'head-body-descendents-html',
+    'head-valid-children',
+    'html-valid-children',
+    'html-valid-children-order'
+]);
+
 const isDocumentTag = (hint: Hint) => /^<(html|head|body)\b/i.test(hint.raw);
 
 /**
@@ -81,6 +89,16 @@ export function lint(html: string, ruleset?: CapsuleRuleset, options?: LintOptio
     if(hints.some(hint => hint.rule.id === 'single-document')) {
         hints = hints.filter(hint => !DOCUMENT_CASCADE.has(hint.rule.id)
             && !(hint.rule.id === 'tag-pair' && isDocumentTag(hint)));
+    }
+
+    // A repeated <head> or <body> is one problem: drop the placement errors
+    // that only say the same tag is in the wrong spot.
+    const repeated = new Set(hints
+        .filter(hint => hint.rule.id === 'head-no-duplicates' || hint.rule.id === 'body-no-duplicates')
+        .map(hint => `${hint.line}:${hint.col}`));
+
+    if(repeated.size) {
+        hints = hints.filter(hint => !(SECTION_PLACEMENT.has(hint.rule.id) && repeated.has(`${hint.line}:${hint.col}`)));
     }
 
     // Top to bottom, so the list reads like the document. (Stable: hints at

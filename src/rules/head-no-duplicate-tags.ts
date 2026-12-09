@@ -3,7 +3,7 @@ import { Rule } from 'htmlhint/types';
 import { onLine, removal, report } from '../lib/report';
 
 /** What makes a head tag unique: one <title>, one <base>, one meta per charset/name/http-equiv. */
-function key(event: Block): string | null {
+export function key(event: Block): string | null {
     const name = event.tagName.toLowerCase();
     const attr = (attrName: string) => event.attrs.find(a => a.name.toLowerCase() === attrName)?.value.toLowerCase().trim();
 
