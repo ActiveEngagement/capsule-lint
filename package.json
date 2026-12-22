@@ -45,7 +45,7 @@
     "@types/node": "^26.6.11",
     "@types/nunjucks": "^3.2.6",
     "@vitejs/plugin-vue": "^6.1.1",
-    "@vue-interface/eslint-config": "1.0.0-beta.4",
+    "@vue-interface/eslint-config": "2.0.1",
     "@vue-interface/form-control": "2.1.0",
     "@vue-interface/textarea-field": "1.0.0-beta.17",
     "autoprefixer": "^10.7.1",
